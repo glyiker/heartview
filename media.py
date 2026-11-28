@@ -34,6 +34,14 @@ VIDEO_EXTS = {
     "mts", "m2ts", "3gp", "3g2", "ogv", "vob", "mxf", "insv",
 }
 ANIMATABLE = {"gif", "webp"}
+# Pillow picks a decoder from a file's contents, not its name, and some of its
+# decoders run external programs (EPS runs Ghostscript). Allow only these.
+PIL_FORMATS = (
+    "JPEG", "PNG", "GIF", "BMP", "DIB", "WEBP", "TIFF", "HEIF", "AVIF",
+    "JXL", "JPEG2000", "ICO", "ICNS", "TGA", "PPM", "PSD", "QOI", "PCX", "DDS",
+)
+Image.init()  # load every built-in decoder, then keep the allowed ones
+PIL_FORMATS = tuple(f for f in PIL_FORMATS if f in Image.OPEN)
 SUPPORTED = IMAGE_EXTS | RAW_EXTS | VIDEO_EXTS
 
 _SRGB = ImageCms.createProfile("sRGB")
@@ -66,7 +74,7 @@ def is_animated(path):
     if ext(path) not in ANIMATABLE:
         return False
     try:
-        with Image.open(path) as im:
+        with Image.open(path, formats=PIL_FORMATS) as im:
             return getattr(im, "is_animated", False)
     except Exception:
         return False
@@ -108,7 +116,7 @@ def _shrink(im, max_side):
 
 
 def _pil_image(path_or_file, max_side):
-    with Image.open(path_or_file) as im:
+    with Image.open(path_or_file, formats=PIL_FORMATS) as im:
         if max_side:
             im.draft("RGB", (max_side, max_side))  # fast JPEG downscale
         im.load()
@@ -123,7 +131,7 @@ def _raw_image(path, max_side):
         except (rawpy.LibRawNoThumbnailError, rawpy.LibRawUnsupportedThumbnailError):
             thumb = None
         if thumb is not None and thumb.format == rawpy.ThumbFormat.JPEG:
-            with Image.open(io.BytesIO(thumb.data)) as im:
+            with Image.open(io.BytesIO(thumb.data), formats=("JPEG",)) as im:
                 if max(im.size) >= min(max_side or 1600, 1600):
                     if max_side:
                         im.draft("RGB", (max_side, max_side))
