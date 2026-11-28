@@ -4,7 +4,8 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 
-[ -x "$here/.venv/bin/python" ] || uv venv --python /usr/bin/python3 "$here/.venv"
+# uv uses an installed Python 3.12, or downloads one if there is none.
+[ -x "$here/.venv/bin/python" ] || uv venv --python 3.12 "$here/.venv"
 VIRTUAL_ENV="$here/.venv" uv pip install -r "$here/requirements.txt"
 
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications" \
@@ -32,4 +33,7 @@ Categories=Graphics;Viewer;AudioVideo;
 StartupWMClass=heartview
 MimeType=$types
 EOF
-update-desktop-database "$HOME/.local/share/applications"
+if command -v update-desktop-database >/dev/null; then
+    update-desktop-database "$HOME/.local/share/applications"
+fi
+echo "Installed. Run: heartview"
