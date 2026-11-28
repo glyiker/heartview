@@ -34,3 +34,8 @@ To make it the default viewer:
     xdg-mime default heartview.desktop $(grep ^MimeType= ~/.local/share/applications/heartview.desktop | cut -d= -f2- | tr ';' ' ') image/x-sony-arw
 
 Installing alone can also make it the default for types that had none pinned.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Dependencies keep their own licenses; note that
+PyQt6 is GPL v3, which applies if you distribute it bundled with this code.
